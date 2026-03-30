@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ふたりのカレンダー</title>
+<style>
+  :root {
+    --pink: #F4C0D1;
+    --pink-dark: #D4537E;
+    --pink-deep: #993556;
+    --peach: #F5C4B3;
+    --peach-dark: #D85A30;
+    --cream: #FEF9F5;
+    --cream2: #FDF0F4;
+    --soft-gray: #888780;
+    --text: #2C2C2A;
+    --text-sub: #5F5E5A;
+    --white: #FFFFFF;
+    --shadow: rgba(212,83,126,0.12);
+    --baito: #FAC775;
+    --baito-dark: #BA7517;
+    --futari: #9FE1CB;
+    --futari-dark: #0F6E56;
+    --asobi: #AFA9EC;
+    --asobi-dark: #534AB7;
+    --other: #B4B2A9;
+    --other-dark: #5F5E5A;
+    --class-a: #B5D4F4;
+    --class-a-dark: #185FA5;
+    --class-b: #F0997B;
+    --class-b-dark: #993C1D;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html { font-size: 15px; }
+
+  body {
+    font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'BIZ UDPGothic', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: linear-gradient(135deg, #FBEAF0 0%, #FEF9F5 50%, #E1F5EE 100%);
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--pink);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .app-title { font-size: 16px; font-weight: 700; color: var(--pink-deep); letter-spacing: 0.04em; }
+
+  .header-right { display: flex; align-items: center; gap: 6px; }
+
+  .anniversary-badge {
+    background: var(--cream2);
+    border: 1px solid var(--pink);
+    border-radius: 20px;
+    padding: 4px 11px;
+    font-size: 11px;
+    color: var(--pink-deep);
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .reload-btn {
+    background: none;
+    border: 1px solid var(--pink);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: var(--pink-deep);
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .month-nav button {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: var(--pink-dark);
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 8px;
+    line-height: 1;
+  }
+
+  .month-title { font-size: 17px; font-weight: 700; color: var(--text); }
+
+  #sync-status { font-size: 11px; color: var(--text-sub); text-align: center; margin-top: 4px; min-height: 14px; display: block; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--white);
+    border-radius: 20px 20px 0 0;
+    padding: 16px 16px 36px;
+    width: 100%;
+    max-width: 430px;
+    max-height: 92vh;
+    overflow-y: auto;
+    animation: slideUp 0.22s ease;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--pink);
+    border-radius: 2px;
+    margin: 0 auto 14px;
+  }
+
+  .modal-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 14px; }
+
+  .form-group { margin-bottom: 12px; }
+
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    border: 1.5px solid var(--pink);
+    border-radius: 10px;
+    padding: 11px 13px;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--cream);
+    outline: none;
+    font-family: inherit;
+    -webkit-appearance: none;
+  }
+
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--pink-dark);
+    background: var(--white);
+  }
+
+  .time-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .time-row span { font-size: 13px; color: var(--text-sub); }
+  .time-row input { flex: 1; }
+
+  /* ===== CATEGORY BUTTONS ===== */
+  .category-select { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .cat-btn {
+    flex: 1; min-width: 68px;
+    padding: 10px 4px;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    font-family: inherit;
+  }
+
+  .cat-btn.baito { background: #FAEEDA; color: var(--baito-dark); border-color: var(--baito); }
+  .cat-btn.baito.active { background: var(--baito); }
+  .cat-btn.futari { background: #E1F5EE; color: var(--futari-dark); border-color: var(--futari); }
+  .cat-btn.futari.active { background: var(--futari); }
+  .cat-btn.asobi { background: #EEEDFE; color: var(--asobi-dark); border-color: var(--asobi); }
+  .cat-btn.asobi.active { background: var(--asobi); }
+  .cat-btn.other { background: #F1EFE8; color: var(--other-dark); border-color: var(--other); }
+  .cat-btn.other.active { background: var(--other); }
+
+  /* ===== PERSON BUTTONS ===== */
+  .person-select { display: flex; gap: 8px; }
+
+  .person-btn {
+    flex: 1; padding: 10px;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer; text-align: center;
+    font-family: inherit;
+  }
+
+  .person-btn.a { background: #E6F1FB; color: var(--class-a-dark); border-color: var(--class-a); }
+  .person-btn.a.active { background: var(--class-a); }
+  .person-btn.b { background: #FAECE7; color: var(--class-b-dark); border-color: var(--class-b); }
+  .person-btn.b.active { background: var(--class-b); }
+  .person-btn.both { background: #FBEAF0; color: var(--pink-deep); border-color: var(--pink); }
+  .person-btn.both.active { background: var(--pink); }
+
+  .btn-primary {
+    width: 100%; padding: 15px;
+    background: var(--pink-dark);
+    color: white; border: none;
+    border-radius: 12px; font-size: 15px;
+    font-weight: 700; cursor: pointer;
+    margin-top: 8px; font-family: inherit;
+  }
+  .btn-primary:active { opacity: 0.82; }
+
+  .btn-secondary {
+    width: 100%; padding: 13px;
+    background: none; color: var(--text-sub);
+    border: 1.5px solid var(--other);
+    border-radius: 12px; font-size: 14px;
+    cursor: pointer; margin-top: 8px;
+    font-family: inherit;
+  }
+
+  /* ===== LEGEND ===== */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    padding: 7px 12px;
+    background: var(--white);
+    border-radius: 10px;
+    margin: 6px 12px;
+    border: 1px solid #F4E8EF;
+  }
+
+  .legend-item {
+    display: flex; align-items: center;
+    gap: 5px; font-size: 11px;
+    color: var(--text-sub); font-weight: 500;
+  }
+
+  .legend-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ===== CALENDAR ===== */
+  .calendar-wrapper {
+    padding: 8px 8px 6px;
+    background: var(--white);
+    margin: 0 12px 8px;
+    border-radius: 16px;
+    border: 1px solid #F4C0D1;
+  }
+
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 4px;
+    border-bottom: 1px solid #F4E8EF;
+    padding-bottom: 4px;
+  }
+
+  .weekdays span {
+    text-align: center; font-size: 11px;
+    color: var(--text-sub); font-weight: 700;
+    padding: 2px 0;
+  }
+  .weekdays span:first-child { color: #E24B4A; }
+  .weekdays span:last-child { color: #185FA5; }
+
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+
+  /* ⑵ Fixed cell size */
+  .day-cell {
+    height: 64px;
+    background: transparent;
+    border-radius: 7px;
+    padding: 2px 1px 2px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: background 0.1s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .day-cell:active { opacity: 0.72; }
+  .day-cell.other-month { opacity: 0.28; pointer-events: none; }
+  .day-cell.today { background: #FDF0F4; border-color: var(--pink); }
+  .day-cell.selected { background: #FBEAF0; border-color: var(--pink-dark); }
+  .day-cell.copy-target { background: #E8F8F3; border-color: var(--futari-dark) !important; }
+
+  .day-num {
+    font-size: 11px; font-weight: 700; color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px;
+    margin: 0 auto 1px;
+    border-radius: 50%; line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .day-cell.sunday .day-num { color: #E24B4A; }
+  .day-cell.saturday .day-num { color: #185FA5; }
+  .day-cell.today .day-num { background: var(--pink-dark); color: white; }
+  .day-cell.selected:not(.today) .day-num { background: var(--pink); color: var(--pink-deep); }
+
+  .day-events { display: flex; flex-direction: column; gap: 1px; }
+
+  /* ⑵ Chip: fixed height, truncate text */
+  .event-chip {
+    font-size: 8px; font-weight: 700;
+    border-radius: 3px; padding: 1px 2px;
+    white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; line-height: 1.3;
+    display: block; max-width: 100%;
+  }
+
+  .event-chip.baito  { background: #FAC775; color: #7A4B08; }
+  .event-chip.futari { background: #5DCAA5; color: #064430; }
+  .event-chip.asobi  { background: #AFA9EC; color: #2E2880; }
+  .event-chip.other  { background: #D3D1C7; color: #3A3935; }
+  .event-chip.class-a{ background: #85B7EB; color: #0C3E70; }
+  .event-chip.class-b{ background: #F0997B; color: #5C1E08; }
+
+  .more-chip { font-size: 8px; color: var(--text-sub); text-align: right; padding-right: 1px; line-height: 1.3; font-weight: 600; }
+
+  /* ===== DAY DETAIL ===== */
+  .day-detail {
+    margin: 0 12px 6px;
+    background: var(--white);
+    border-radius: 14px;
+    padding: 14px;
+    min-height: 70px;
+    border: 1px solid #F4E8EF;
+  }
+
+  .day-detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .day-detail-title { font-size: 14px; font-weight: 700; color: var(--text); }
+
+  .add-event-btn {
+    background: var(--pink-dark); color: white;
+    border: none; border-radius: 20px;
+    padding: 6px 14px; font-size: 12px;
+    font-weight: 700; cursor: pointer;
+    font-family: inherit; white-space: nowrap;
+  }
+
+  .event-item {
+    display: flex; align-items: flex-start;
+    gap: 8px; padding: 9px 0;
+    border-bottom: 1px solid #F1EFE8;
+  }
+  .event-item:last-child { border-bottom: none; }
+
+  .event-color-bar {
+    width: 3px; height: 100%;
+    min-height: 36px; border-radius: 2px; flex-shrink: 0;
+  }
+  .event-color-bar.baito  { background: var(--baito); }
+  .event-color-bar.futari { background: var(--futari-dark); }
+  .event-color-bar.asobi  { background: var(--asobi); }
+  .event-color-bar.other  { background: var(--other); }
+  .event-color-bar.class-a{ background: var(--class-a); }
+  .event-color-bar.class-b{ background: var(--class-b); }
+
+  .event-info { flex: 1; min-width: 0; }
+  .event-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .event-time { font-size: 11px; color: var(--text-sub); }
+  .event-person { font-size: 10px; color: var(--text-sub); background: #F1EFE8; border-radius: 4px; padding: 1px 5px; margin-top: 2px; display: inline-block; }
+
+  .event-actions { display: flex; gap: 3px; flex-shrink: 0; }
+
+  .event-btn {
+    background: none; border: 1px solid var(--other);
+    border-radius: 6px; padding: 5px 7px;
+    font-size: 11px; color: var(--text-sub);
+    cursor: pointer; font-family: inherit;
+    white-space: nowrap;
+  }
+  .event-btn.del { color: #E24B4A; border-color: #F7C1C1; }
+  .event-btn.edit-btn { color: var(--asobi-dark); border-color: var(--asobi); }
+
+  .no-events { text-align: center; font-size: 13px; color: var(--text-sub); padding: 10px 0; }
+
+  /* ===== BAITO SECTION ===== */
+  .section-title {
+    font-size: 12px; font-weight: 700; color: var(--text-sub);
+    padding: 8px 14px 4px; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+
+  .baito-section {
+    margin: 0 12px 10px;
+    background: #FAEEDA;
+    border-radius: 14px; padding: 12px;
+  }
+
+  .baito-section-title {
+    font-size: 12px; font-weight: 700;
+    color: var(--baito-dark); margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .copy-btn {
+    background: var(--baito-dark); color: white;
+    border: none; border-radius: 8px;
+    padding: 5px 11px; font-size: 11px;
+    font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+
+  .baito-text-preview {
+    background: white; border-radius: 8px;
+    padding: 9px 11px; font-size: 12px;
+    color: var(--text); line-height: 1.8;
+    white-space: pre-wrap; max-height: 120px;
+    overflow-y: auto; font-family: 'Courier New', monospace;
+  }
+
+  .copy-success { font-size: 11px; color: var(--futari-dark); display: none; margin-top: 4px; }
+
+  /* ===== TIMETABLE ===== */
+  .timetable-section {
+    margin: 0 12px 100px;
+    background: var(--white);
+    border-radius: 14px; padding: 12px;
+    border: 1px solid #F4E8EF;
+  }
+
+  .timetable-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+
+  .tab-btn {
+    flex: 1; padding: 10px;
+    border-radius: 10px; border: none;
+    font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+  }
+
+  .tab-btn.a { background: #E6F1FB; color: var(--class-a-dark); }
+  .tab-btn.a.active { background: #85B7EB; color: #042C53; }
+  .tab-btn.b { background: #FAECE7; color: var(--class-b-dark); }
+  .tab-btn.b.active { background: #F0997B; color: #4A1B0C; }
+
+  .timetable-grid { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  .timetable-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: 10px;
+    table-layout: fixed;
+  }
+
+  .timetable-table th {
+    padding: 4px 2px;
+    text-align: center;
+    font-weight: 700;
+    color: var(--text-sub);
+    font-size: 11px;
+    width: calc((100% - 46px) / 5);
+  }
+
+  .timetable-table th:first-child { width: 46px; }
+
+  /* ⑵ Fixed timetable cell height */
+  .period-cell {
+    background: #F1EFE8; border-radius: 6px;
+    padding: 3px 2px; width: 44px; height: 54px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+
+  .period-num { font-size: 12px; font-weight: 800; color: var(--text); line-height: 1.2; }
+  .period-time { font-size: 8px; color: var(--text-sub); line-height: 1.4; margin-top: 2px; font-weight: 500; text-align: center; }
+
+  .class-td { padding: 1px; background: transparent; height: 54px; }
+
+  .class-cell {
+    background: #E6F1FB; color: var(--class-a-dark);
+    border-radius: 5px; padding: 2px;
+    font-size: 8.5px; font-weight: 700;
+    height: 100%; display: flex;
+    align-items: center; justify-content: center;
+    line-height: 1.25; word-break: break-all;
+    text-align: center;
+    /* ⑵ Clip overflowing text */
+    overflow: hidden;
+  }
+
+  .class-cell.b { background: #FAECE7; color: var(--class-b-dark); }
+  .class-cell.empty { background: #FAFAF8; color: transparent; border: 1.5px dashed #E8E6E0; }
+
+  /* ===== FAB ===== */
+  .fab {
+    position: fixed; bottom: 20px;
+    right: 50%; transform: translateX(calc(50% + 97px));
+    background: var(--pink-dark); color: white;
+    border: none; border-radius: 28px;
+    padding: 14px 20px; font-size: 14px;
+    font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 18px var(--shadow);
+    font-family: inherit;
+    display: flex; align-items: center; gap: 6px;
+    z-index: 99;
+  }
+
+  @media (max-width: 430px) { .fab { right: 14px; transform: none; } }
+
+  /* ===== COPY MULTI MODAL ===== */
+  .copy-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    margin-top: 8px;
+  }
+
+  .copy-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    margin-bottom: 4px;
+  }
+  .copy-weekdays span {
+    text-align: center; font-size: 10px;
+    color: var(--text-sub); font-weight: 700;
+  }
+  .copy-weekdays span:first-child { color: #E24B4A; }
+  .copy-weekdays span:last-child { color: #185FA5; }
+
+  .copy-day-btn {
+    height: 38px; border-radius: 6px;
+    border: 1.5px solid #EDEDEB;
+    background: var(--cream); font-size: 12px;
+    font-weight: 700; cursor: pointer;
+    display: flex; align-items: center;
+    justify-content: center;
+    color: var(--text); font-family: inherit;
+  }
+  .copy-day-btn.selected { background: var(--futari); color: var(--futari-dark); border-color: var(--futari-dark); }
+  .copy-day-btn.empty { opacity: 0; pointer-events: none; }
+  .copy-day-btn.original { background: #FDF0F4; border-color: var(--pink); }
+
+  .copy-month-nav {
+    display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 6px;
+  }
+  .copy-month-nav button {
+    background: none; border: none; font-size: 18px;
+    color: var(--pink-dark); cursor: pointer; padding: 2px 8px;
+  }
+  .copy-month-label { font-size: 14px; font-weight: 700; color: var(--text); }
+
+  .selected-dates-preview {
+    margin-top: 8px; font-size: 12px;
+    color: var(--futari-dark); font-weight: 600;
+    min-height: 18px;
+  }
+
+  /* ===== ANNIVERSARY ===== */
+  .days-display { text-align: center; padding: 16px 0; }
+  .days-num { font-size: 52px; font-weight: 700; color: var(--pink-dark); display: block; line-height: 1; }
+  .days-label { font-size: 15px; color: var(--text-sub); margin-top: 4px; display: block; }
+  .days-date { font-size: 12px; color: var(--other); margin-top: 6px; }
+  .hearts { font-size: 22px; display: block; margin-bottom: 6px; }
+
+  /* ===== TIMETABLE EDIT ===== */
+  .period-time-row {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+  }
+  .period-time-row span { font-size: 12px; font-weight: 700; color: var(--text-sub); min-width: 24px; }
+  .period-time-row input[type=time] {
+    flex: 1; font-size: 13px; padding: 8px;
+    border: 1.5px solid var(--pink); border-radius: 8px;
+    background: var(--cream); color: var(--text);
+    font-family: inherit; -webkit-appearance: none;
+  }
+  .period-time-row .sep { font-size: 12px; color: var(--text-sub); }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="header">
+  <div class="header-top">
+    <div class="app-title">💑 ふたりのカレンダー</div>
+    <div class="header-right">
+      <div class="anniversary-badge" onclick="openAnniversary()">
+        <span id="days-badge">📅 設定する</span>
+      </div>
+      <button class="reload-btn" onclick="reloadData()">🔄</button>
+    </div>
+  </div>
+  <div class="month-nav">
+    <button onclick="changeMonth(-1)">‹</button>
+    <div class="month-title" id="month-title">2025年 1月</div>
+    <button onclick="changeMonth(1)">›</button>
+  </div>
+  <span id="sync-status"></span>
+</div>
+
+<!-- ===== LEGEND ===== -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#FAC775"></div>バイト</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#5DCAA5"></div>デート</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#AFA9EC"></div>遊び</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#D3D1C7"></div>その他</div>
+</div>
+
+<!-- ===== CALENDAR ===== -->
+<div class="calendar-wrapper">
+  <div class="weekdays">
+    <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+  </div>
+  <div class="calendar-grid" id="calendar-grid"></div>
+</div>
+
+<!-- ===== DAY DETAIL ===== -->
+<div class="day-detail" id="day-detail">
+  <div class="day-detail-header">
+    <div class="day-detail-title" id="detail-title">日付を選択</div>
+    <button class="add-event-btn" onclick="openAddEvent()">＋ 追加</button>
+  </div>
+  <div id="detail-events"><div class="no-events">タップで予定を確認・追加</div></div>
+</div>
+
+<!-- ===== BAITO SECTION ===== -->
+<div class="section-title">📋 今月のバイト</div>
+<div class="baito-section">
+  <div class="baito-section-title">
+    <span>バイト予定</span>
+    <div style="display:flex;gap:6px;align-items:center">
+      <select id="baito-person-filter" onchange="updateBaitoText()" style="border:1px solid #FAC775;border-radius:6px;padding:4px 6px;font-size:11px;background:#FEF9F5;color:#BA7517;font-family:inherit;-webkit-appearance:none">
+        <option value="all">全員</option>
+        <option value="A">Aのみ</option>
+        <option value="B">Bのみ</option>
+      </select>
+      <button class="copy-btn" onclick="copyBaitoText()">コピー</button>
+    </div>
+  </div>
+  <div class="baito-text-preview" id="baito-preview">（バイト予定なし）</div>
+  <div class="copy-success" id="copy-success">✓ コピーしました！</div>
+</div>
+
+<!-- ===== TIMETABLE ===== -->
+<div class="section-title">📚 時間割</div>
+<div class="timetable-section">
+  <div class="timetable-tabs">
+    <button class="tab-btn a active" id="tab-a" onclick="switchTimetab('a')">Aの時間割</button>
+    <button class="tab-btn b" id="tab-b" onclick="switchTimetab('b')">Bの時間割</button>
+  </div>
+  <div class="timetable-grid">
+    <table class="timetable-table" id="timetable"></table>
+  </div>
+  <button class="btn-secondary" onclick="openEditTimetable()" style="margin-top:10px">時間割を編集する</button>
+</div>
+
+<!-- ===== FAB ===== -->
+<button class="fab" onclick="openAddEvent()">＋ 予定を追加</button>
+
+<!-- ===== ADD / EDIT EVENT MODAL ===== -->
+<div class="modal-overlay" id="add-modal" onclick="closeIfOverlay(event,'add-modal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title">予定を追加</div>
+
+    <input type="hidden" id="edit-date-key">
+    <input type="hidden" id="edit-event-idx" value="-1">
+
+    <div class="form-group">
+      <label>カテゴリ</label>
+      <div class="category-select">
+        <button class="cat-btn baito active" id="cat-baito" onclick="selectCat('baito')">バイト</button>
+        <button class="cat-btn futari"       id="cat-futari" onclick="selectCat('futari')">デート💑</button>
+        <button class="cat-btn asobi"        id="cat-asobi" onclick="selectCat('asobi')">遊び</button>
+        <button class="cat-btn other"        id="cat-other" onclick="selectCat('other')">その他</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>誰の予定？</label>
+      <div class="person-select">
+        <button class="person-btn a active" id="per-a"    onclick="selectPerson('a')">Aだけ</button>
+        <button class="person-btn b"        id="per-b"    onclick="selectPerson('b')">Bだけ</button>
+        <button class="person-btn both"     id="per-both" onclick="selectPerson('both')">ふたり</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>タイトル</label>
+      <input type="text" id="event-title-input" placeholder="例：スーパーバイト、映画など">
+    </div>
+
+    <div class="form-group">
+      <label>日付</label>
+      <input type="date" id="event-date-input">
+    </div>
+
+    <div class="form-group">
+      <label>時間（5分単位）</label>
+      <div class="time-row">
+        <!-- ⑷ 5分単位: step=300 -->
+        <input type="time" id="event-start" step="300">
+        <span>〜</span>
+        <input type="time" id="event-end" step="300">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>メモ（任意）</label>
+      <textarea id="event-memo" rows="2" placeholder="メモ"></textarea>
+    </div>
+
+    <button class="btn-primary" onclick="saveEvent()">保存する</button>
+    <button class="btn-secondary" onclick="closeModal('add-modal')">キャンセル</button>
+  </div>
+</div>
+
+<!-- ===== COPY MULTI MODAL ===== -->
+<!-- ⑸ Multiple date copy -->
+<div class="modal-overlay" id="copy-modal" onclick="closeIfOverlay(event,'copy-modal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📅 別の日にコピー</div>
+    <div id="copy-event-name" style="font-size:13px;color:var(--text-sub);margin-bottom:10px;"></div>
+
+    <div class="copy-month-nav">
+      <button onclick="changeCopyMonth(-1)">‹</button>
+      <span class="copy-month-label" id="copy-month-label"></span>
+      <button onclick="changeCopyMonth(1)">›</button>
+    </div>
+    <div class="copy-weekdays">
+      <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+    </div>
+    <div class="copy-calendar-grid" id="copy-calendar-grid"></div>
+
+    <div class="selected-dates-preview" id="selected-dates-preview">コピー先を複数選べます</div>
+
+    <button class="btn-primary" onclick="executeCopy()">選んだ日にコピー</button>
+    <button class="btn-secondary" onclick="closeModal('copy-modal')">キャンセル</button>
+  </div>
+</div>
+
+<!-- ===== ANNIVERSARY MODAL ===== -->
+<div class="modal-overlay" id="anniversary-modal" onclick="closeIfOverlay(event,'anniversary-modal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🎂 記念日設定</div>
+    <div class="form-group">
+      <label>付き合い始めた日</label>
+      <input type="date" id="anniversary-date" onchange="updateAnniversary()">
+    </div>
+    <div class="days-display" id="days-display" style="display:none">
+      <span class="hearts">💕</span>
+      <span class="days-num" id="days-num">0</span>
+      <span class="days-label">日目</span>
+      <div class="days-date" id="days-since"></div>
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label>ふたりの名前</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="name-a" placeholder="Aの名前（例: あかり）" style="flex:1">
+        <input type="text" id="name-b" placeholder="Bの名前（例: けんと）" style="flex:1">
+      </div>
+    </div>
+    <button class="btn-primary" onclick="saveAnniversary()">保存する</button>
+    <button class="btn-secondary" onclick="closeModal('anniversary-modal')">閉じる</button>
+  </div>
+</div>
+
+<!-- ===== TIMETABLE EDIT MODAL ===== -->
+<div class="modal-overlay" id="timetable-modal" onclick="closeIfOverlay(event,'timetable-modal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">時間割を編集</div>
+    <div class="timetable-tabs" style="margin-bottom:12px">
+      <button class="tab-btn a active" id="edit-tab-a" onclick="switchEditTab('a')">Aの時間割</button>
+      <button class="tab-btn b"        id="edit-tab-b" onclick="switchEditTab('b')">Bの時間割</button>
+    </div>
+    <div id="timetable-edit-grid"></div>
+    <button class="btn-primary" onclick="saveTimetable()">保存する</button>
+    <button class="btn-secondary" onclick="closeModal('timetable-modal')">キャンセル</button>
+  </div>
+</div>
+
+<!-- ===== SCRIPT ===== -->
+<script>
+const DAYS = ['日','月','火','水','木','金','土'];
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxkxDmj76-LcKFHM23KmSjVDJi82YM6sYhvqx63yFAXt4GXD-WyG0ATVB3lf9GAjRW3Lw/exec';
+
+const DEFAULT_PERIOD_TIMES = [
+  { start:'09:00', end:'10:30' },
+  { start:'10:40', end:'12:10' },
+  { start:'13:00', end:'14:30' },
+  { start:'14:40', end:'16:10' },
+  { start:'16:20', end:'17:50' },
+];
+
+let currentYear  = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let selectedDate = null;
+let selectedCat  = 'baito';
+let selectedPerson = 'a';
+let editTabPerson  = 'a';
+let timetabPerson  = 'a';
+
+// copy multi
+let copyingEvent  = null;   // { date, idx }
+let copyTargetDates = [];   // selected copy targets
+let copyModalYear  = new Date().getFullYear();
+let copyModalMonth = new Date().getMonth();
+
+let data          = {};
+let timetableData = { a:{}, b:{} };
+let settings      = { anniversary:'', nameA:'A', nameB:'B' };
+let periodTimes   = DEFAULT_PERIOD_TIMES.map(t=>({...t}));
+let isSyncing     = false;
+
+// ===== SYNC =====
+function showSync(msg, color) {
+  const el = document.getElementById('sync-status');
+  el.textContent = msg;
+  el.style.color = color || 'var(--text-sub)';
+}
+
+async function loadFromSheet(silent) {
+  if (!silent) showSync('⏳ 読み込み中…');
+  try {
+    const res  = await fetch(GAS_URL + '?t=' + Date.now());
+    const json = JSON.parse(await res.text() || '{}');
+    data          = json.events      || {};
+    timetableData = json.timetable   || { a:{}, b:{} };
+    settings      = json.settings    || { anniversary:'', nameA:'A', nameB:'B' };
+    periodTimes   = json.periodTimes || DEFAULT_PERIOD_TIMES.map(t=>({...t}));
+    if (!silent) {
+      showSync('✓ 同期済み', 'var(--futari-dark)');
+      setTimeout(()=>showSync(''), 2500);
+    }
+  } catch(e) {
+    if (!silent) showSync('⚠ 読み込み失敗', '#E24B4A');
+  }
+}
+
+async function saveToSheet() {
+  if (isSyncing) return;
+  isSyncing = true;
+  showSync('💾 保存中…', '#BA7517');
+  try {
+    const payload = JSON.stringify({ events:data, timetable:timetableData, settings, periodTimes });
+    const res = await fetch(GAS_URL, {
+      method:'POST', body:payload,
+      headers:{ 'Content-Type':'text/plain' }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await loadFromSheet(true);
+    refreshAll();
+    showSync('✓ 保存完了！', 'var(--futari-dark)');
+    setTimeout(()=>showSync(''), 3000);
+  } catch(e) {
+    console.error(e);
+    showSync('⚠ 保存失敗', '#E24B4A');
+  }
+  isSyncing = false;
+}
+
+function refreshAll() {
+  updateDaysBadge();
+  applyNames();
+  renderCalendar();
+  renderTimetable();
+  renderDayDetail();
+  updateBaitoText();
+}
+
+function save() { saveToSheet(); }
+
+// ===== HELPERS =====
+function dateStr(y,m,d) {
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function todayStr() {
+  const t = new Date();
+  return dateStr(t.getFullYear(), t.getMonth(), t.getDate());
+}
+function getEventsForDate(ds) { return data[ds] || []; }
+
+// ===== CALENDAR =====
+function renderCalendar() {
+  const grid  = document.getElementById('calendar-grid');
+  const title = document.getElementById('month-title');
+  title.textContent = `${currentYear}年 ${currentMonth+1}月`;
+
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const lastDate = new Date(currentYear, currentMonth+1, 0).getDate();
+  const today    = new Date();
+
+  let html = '';
+  let dayCount = 1;
+
+  for (let i = 0; i < 42; i++) {
+    const col = i % 7;
+    let d, y, m, cls = '';
+
+    if (i < firstDay) {
+      const prevLast = new Date(currentYear, currentMonth, 0).getDate();
+      d = prevLast - firstDay + 1 + i;
+      y = currentMonth === 0 ? currentYear-1 : currentYear;
+      m = currentMonth === 0 ? 11 : currentMonth-1;
+      cls = 'other-month';
+    } else if (dayCount > lastDate) {
+      d = dayCount - lastDate;
+      y = currentMonth === 11 ? currentYear+1 : currentYear;
+      m = currentMonth === 11 ? 0 : currentMonth+1;
+      cls = 'other-month';
+      dayCount++;
+    } else {
+      d = dayCount; y = currentYear; m = currentMonth;
+      dayCount++;
+    }
+
+    const ds     = dateStr(y,m,d);
+    const isToday= (y===today.getFullYear() && m===today.getMonth() && d===today.getDate());
+    const isSel  = ds === selectedDate;
+    const isSun  = col===0, isSat = col===6;
+
+    const extra = (isToday?' today':'') + (isSel?' selected':'') + (isSun?' sunday':'') + (isSat?' saturday':'');
+    const evs   = getEventsForDate(ds);
+    const maxShow = 2;
+    let chipsHtml = '';
+    for (let e=0; e<Math.min(evs.length, maxShow); e++) {
+      const ev = evs[e];
+      const label = (ev.title||ev.name||'').slice(0,6);
+      chipsHtml += `<div class="event-chip ${ev.type||ev.cat}">${label}</div>`;
+    }
+    if (evs.length > maxShow) chipsHtml += `<div class="more-chip">+${evs.length-maxShow}</div>`;
+
+    html += `<div class="day-cell ${cls}${extra}" onclick="selectDay('${ds}')">
+      <span class="day-num">${d}</span>
+      <div class="day-events">${chipsHtml}</div>
+    </div>`;
+  }
+  grid.innerHTML = html;
+  updateBaitoText();
+}
+
+function selectDay(ds) {
+  selectedDate = ds;
+  renderCalendar();
+  renderDayDetail();
+}
+
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth > 11) { currentMonth=0; currentYear++; }
+  if (currentMonth < 0)  { currentMonth=11; currentYear--; }
+  renderCalendar();
+  renderDayDetail();
+  updateBaitoText();
+}
+
+// ===== DAY DETAIL =====
+function renderDayDetail() {
+  if (!selectedDate) return;
+  const [y,mo,d] = selectedDate.split('-').map(Number);
+  const weekday  = DAYS[new Date(y,mo-1,d).getDay()];
+  document.getElementById('detail-title').textContent = `${mo}月${d}日（${weekday}）`;
+
+  const all = getEventsForDate(selectedDate);
+  const container = document.getElementById('detail-events');
+
+  if (all.length === 0) {
+    container.innerHTML = '<div class="no-events">予定はありません</div>';
+    return;
+  }
+
+  container.innerHTML = all.map((ev,i) => {
+    const cat = ev.cat||ev.type;
+    const name = ev.title||ev.name||'';
+    const timeStr = (ev.start&&ev.end) ? `${ev.start} 〜 ${ev.end}` : (ev.start||'');
+    const personLabel = personStr(ev.person);
+    return `<div class="event-item">
+      <div class="event-color-bar ${cat}"></div>
+      <div class="event-info">
+        <div class="event-name">${name}</div>
+        ${timeStr ? `<div class="event-time">${timeStr}</div>` : ''}
+        ${personLabel ? `<div class="event-person">${personLabel}</div>` : ''}
+        ${ev.memo ? `<div class="event-time" style="margin-top:2px">${ev.memo}</div>` : ''}
+      </div>
+      <div class="event-actions">
+        <button class="event-btn edit-btn" onclick="openEditEvent(${i})">編集</button>
+        <button class="event-btn" onclick="openCopyModal(${i})">コピー</button>
+        <button class="event-btn del" onclick="deleteEvent(${i})">削除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function personStr(p) {
+  if (!p) return '';
+  if (p==='a') return settings.nameA||'A';
+  if (p==='b') return settings.nameB||'B';
+  return 'ふたり';
+}
+
+// ===== ADD / EDIT EVENT =====
+function openAddEvent() {
+  document.getElementById('modal-title').textContent = '予定を追加';
+  document.getElementById('edit-date-key').value = '';
+  document.getElementById('edit-event-idx').value = '-1';
+  document.getElementById('event-date-input').value = selectedDate || todayStr();
+  document.getElementById('event-title-input').value = '';
+  document.getElementById('event-start').value = '';
+  document.getElementById('event-end').value = '';
+  document.getElementById('event-memo').value = '';
+  selectCat('baito');
+  selectPerson('a');
+  document.getElementById('add-modal').classList.add('open');
+}
+
+// ⑹ Edit existing event
+function openEditEvent(idx) {
+  if (!selectedDate || !data[selectedDate]) return;
+  const ev = data[selectedDate][idx];
+  document.getElementById('modal-title').textContent = '予定を編集';
+  document.getElementById('edit-date-key').value = selectedDate;
+  document.getElementById('edit-event-idx').value = String(idx);
+  document.getElementById('event-date-input').value = selectedDate;
+  document.getElementById('event-title-input').value = ev.title||ev.name||'';
+  document.getElementById('event-start').value = ev.start||'';
+  document.getElementById('event-end').value   = ev.end||'';
+  document.getElementById('event-memo').value  = ev.memo||'';
+  selectCat(ev.cat||ev.type||'baito');
+  selectPerson(ev.person||'a');
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function saveEvent() {
+  const title = document.getElementById('event-title-input').value.trim();
+  const ds    = document.getElementById('event-date-input').value;
+  if (!title || !ds) { alert('タイトルと日付を入力してください'); return; }
+
+  const newEv = {
+    title, cat: selectedCat, person: selectedPerson,
+    start: document.getElementById('event-start').value,
+    end:   document.getElementById('event-end').value,
+    memo:  document.getElementById('event-memo').value
+  };
+
+  const editIdx   = parseInt(document.getElementById('edit-event-idx').value);
+  const editDateK = document.getElementById('edit-date-key').value;
+
+  if (editIdx >= 0 && editDateK) {
+    // editing existing
+    if (!data[editDateK]) data[editDateK] = [];
+    if (ds === editDateK) {
+      data[editDateK][editIdx] = newEv;
+    } else {
+      // date changed: remove from old, add to new
+      data[editDateK].splice(editIdx, 1);
+      if (data[editDateK].length === 0) delete data[editDateK];
+      if (!data[ds]) data[ds] = [];
+      data[ds].push(newEv);
+    }
+  } else {
+    if (!data[ds]) data[ds] = [];
+    data[ds].push(newEv);
+  }
+
+  selectedDate = ds;
+  save();
+  closeModal('add-modal');
+}
+
+function deleteEvent(idx) {
+  if (!selectedDate || !data[selectedDate]) return;
+  if (!confirm('この予定を削除しますか？')) return;
+  data[selectedDate].splice(idx, 1);
+  if (data[selectedDate].length === 0) delete data[selectedDate];
+  save();
+}
+
+function selectCat(cat) {
+  selectedCat = cat;
+  ['baito','futari','asobi','other'].forEach(c =>
+    document.getElementById('cat-'+c).classList.toggle('active', c===cat)
+  );
+}
+
+function selectPerson(p) {
+  selectedPerson = p;
+  ['a','b','both'].forEach(x =>
+    document.getElementById('per-'+x).classList.toggle('active', x===p)
+  );
+}
+
+// ===== COPY MULTI =====
+function openCopyModal(idx) {
+  if (!selectedDate || !data[selectedDate]) return;
+  copyingEvent    = { date: selectedDate, idx };
+  copyTargetDates = [];
+  const ev = data[selectedDate][idx];
+  document.getElementById('copy-event-name').textContent = `「${ev.title||ev.name}」をコピーする日を複数選べます`;
+  copyModalYear  = currentYear;
+  copyModalMonth = currentMonth;
+  renderCopyCalendar();
+  document.getElementById('copy-modal').classList.add('open');
+}
+
+function renderCopyCalendar() {
+  document.getElementById('copy-month-label').textContent =
+    `${copyModalYear}年 ${copyModalMonth+1}月`;
+
+  const firstDay = new Date(copyModalYear, copyModalMonth, 1).getDay();
+  const lastDate = new Date(copyModalYear, copyModalMonth+1, 0).getDate();
+
+  let html = '';
+  for (let i=0; i<firstDay; i++) html += `<button class="copy-day-btn empty" disabled></button>`;
+  for (let d=1; d<=lastDate; d++) {
+    const ds   = dateStr(copyModalYear, copyModalMonth, d);
+    const isOrig = copyingEvent && ds === copyingEvent.date;
+    const isSel  = copyTargetDates.includes(ds);
+    const cls    = isOrig ? 'original' : (isSel ? 'selected' : '');
+    html += `<button class="copy-day-btn ${cls}" onclick="toggleCopyDate('${ds}')">${d}</button>`;
+  }
+  document.getElementById('copy-calendar-grid').innerHTML = html;
+  updateCopyPreview();
+}
+
+function toggleCopyDate(ds) {
+  if (copyingEvent && ds === copyingEvent.date) return; // can't copy to original
+  const idx = copyTargetDates.indexOf(ds);
+  if (idx >= 0) copyTargetDates.splice(idx,1);
+  else          copyTargetDates.push(ds);
+  renderCopyCalendar();
+}
+
+function updateCopyPreview() {
+  const el = document.getElementById('selected-dates-preview');
+  if (copyTargetDates.length === 0) {
+    el.textContent = 'コピー先を複数選べます';
+    return;
+  }
+  const labels = copyTargetDates.map(ds => {
+    const [y,m,d] = ds.split('-').map(Number);
+    return `${m}/${d}`;
+  });
+  el.textContent = `選択中: ${labels.join('、')}（${copyTargetDates.length}日）`;
+}
+
+function changeCopyMonth(dir) {
+  copyModalMonth += dir;
+  if (copyModalMonth > 11) { copyModalMonth=0; copyModalYear++; }
+  if (copyModalMonth < 0)  { copyModalMonth=11; copyModalYear--; }
+  renderCopyCalendar();
+}
+
+function executeCopy() {
+  if (!copyingEvent || copyTargetDates.length === 0) {
+    alert('コピー先の日付を選んでください');
+    return;
+  }
+  const orig = data[copyingEvent.date][copyingEvent.idx];
+  copyTargetDates.forEach(ds => {
+    if (!data[ds]) data[ds] = [];
+    data[ds].push({...orig});
+  });
+  save();
+  closeModal('copy-modal');
+  if (copyTargetDates.length === 1) selectedDate = copyTargetDates[0];
+}
+
+// ===== BAITO TEXT (⑶ use real names) =====
+function updateBaitoText() {
+  const filter = document.getElementById('baito-person-filter').value;
+  const entries = [];
+
+  for (let d=1; d<=new Date(currentYear,currentMonth+1,0).getDate(); d++) {
+    const ds  = dateStr(currentYear, currentMonth, d);
+    const evs = (data[ds]||[]).filter(e => {
+      if (e.cat !== 'baito') return false;
+      if (filter === 'all') return true;
+      if (filter === 'A') return e.person === 'a';
+      if (filter === 'B') return e.person === 'b';
+      return true;
+    });
+    evs.forEach(ev => {
+      const weekday = DAYS[new Date(currentYear,currentMonth,d).getDay()];
+      // ⑶ use actual name from settings
+      let pName;
+      if (ev.person==='a')    pName = settings.nameA || 'A';
+      else if (ev.person==='b') pName = settings.nameB || 'B';
+      else                      pName = 'ふたり';
+      const timeStr = (ev.start&&ev.end) ? `${ev.start}〜${ev.end}` : ev.start || '時間未定';
+      entries.push(`${currentMonth+1}/${d}(${weekday}) ${timeStr} ${ev.title||'バイト'}（${pName}）`);
+    });
+  }
+
+  document.getElementById('baito-preview').textContent =
+    entries.length > 0 ? entries.join('\n') : '（バイト予定なし）';
+}
+
+function copyBaitoText() {
+  const text = document.getElementById('baito-preview').textContent;
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  };
+  (navigator.clipboard ? navigator.clipboard.writeText(text).catch(fallback) : Promise.resolve(fallback()))
+    .then(() => {
+      const el = document.getElementById('copy-success');
+      el.style.display = 'block';
+      setTimeout(()=>el.style.display='none', 2000);
+    });
+}
+
+// ===== TIMETABLE =====
+function renderTimetable() {
+  const person  = timetabPerson;
+  const days    = ['月','火','水','木','金'];
+  const dayKeys = ['mon','tue','wed','thu','fri'];
+  const tt      = timetableData[person] || {};
+
+  let html = `<tr>
+    <th style="min-width:46px">限</th>
+    ${days.map(d=>`<th>${d}</th>`).join('')}
+  </tr>`;
+
+  for (let p=0; p<5; p++) {
+    const pt = periodTimes[p] || {};
+    const timeHtml = (pt.start && pt.end)
+      ? `<span class="period-time">${pt.start}<br>〜${pt.end}</span>`
+      : `<span class="period-time" style="color:#D3D1C7">未設定</span>`;
+
+    html += `<tr>
+      <td><div class="period-cell">
+        <span class="period-num">${p+1}限</span>
+        ${timeHtml}
+      </div></td>`;
+
+    dayKeys.forEach(dk => {
+      const cls = ((tt[dk]||[])[p]||'').trim();
+      if (cls) {
+        html += `<td class="class-td"><div class="class-cell ${person}">${cls}</div></td>`;
+      } else {
+        html += `<td class="class-td"><div class="class-cell empty"> </div></td>`;
+      }
+    });
+    html += '</tr>';
+  }
+  document.getElementById('timetable').innerHTML = html;
+}
+
+function switchTimetab(p) {
+  timetabPerson = p;
+  document.getElementById('tab-a').classList.toggle('active', p==='a');
+  document.getElementById('tab-b').classList.toggle('active', p==='b');
+  renderTimetable();
+}
+
+// ===== TIMETABLE EDIT =====
+function openEditTimetable() {
+  editTabPerson = 'a';
+  document.getElementById('edit-tab-a').classList.add('active');
+  document.getElementById('edit-tab-b').classList.remove('active');
+  renderTimetableEdit();
+  document.getElementById('timetable-modal').classList.add('open');
+}
+
+function switchEditTab(p) {
+  editTabPerson = p;
+  document.getElementById('edit-tab-a').classList.toggle('active', p==='a');
+  document.getElementById('edit-tab-b').classList.toggle('active', p==='b');
+  renderTimetableEdit();
+}
+
+function renderTimetableEdit() {
+  const person  = editTabPerson;
+  const days    = ['月','火','水','木','金'];
+  const dayKeys = ['mon','tue','wed','thu','fri'];
+  const tt      = timetableData[person] || {};
+  const bg = person==='a' ? '#E6F1FB' : '#FAECE7';
+  const fg = person==='a' ? 'var(--class-a-dark)' : 'var(--class-b-dark)';
+
+  // Period times
+  let timesHtml = `<div style="background:#F9F7F4;border-radius:10px;padding:10px 12px;margin-bottom:14px">
+    <div style="font-size:12px;font-weight:700;color:var(--text-sub);margin-bottom:8px">⏰ 各限の時間帯</div>`;
+  for (let p=0; p<5; p++) {
+    const pt = periodTimes[p] || {};
+    timesHtml += `<div class="period-time-row">
+      <span>${p+1}限</span>
+      <input type="time" data-ptime="${p}" data-which="start" value="${pt.start||''}" step="300">
+      <span class="sep">〜</span>
+      <input type="time" data-ptime="${p}" data-which="end" value="${pt.end||''}" step="300">
+    </div>`;
+  }
+  timesHtml += `</div>`;
+
+  // ⑴ Class inputs — use proper table with mobile-friendly cells
+  let tableHtml = `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+    <table style="width:100%;border-collapse:separate;border-spacing:3px;font-size:12px;table-layout:fixed">
+      <colgroup>
+        <col style="width:24px">
+        ${dayKeys.map(()=>'<col>').join('')}
+      </colgroup>
+      <tr>
+        <th style="padding:3px;color:var(--text-sub);font-size:11px;text-align:center">限</th>
+        ${days.map(d=>`<th style="padding:3px;color:var(--text-sub);font-size:11px;text-align:center">${d}</th>`).join('')}
+      </tr>`;
+
+  for (let p=0; p<5; p++) {
+    tableHtml += `<tr>
+      <td style="text-align:center;font-size:11px;font-weight:700;color:var(--text-sub);padding:3px;vertical-align:middle">${p+1}</td>`;
+    dayKeys.forEach(dk => {
+      const val = ((tt[dk]||[])[p]||'');
+      tableHtml += `<td style="padding:2px">
+        <input type="text"
+          data-day="${dk}" data-period="${p}"
+          value="${val}"
+          placeholder="授業名"
+          style="width:100%;font-size:11px;padding:6px 3px;border:1.5px solid var(--pink);border-radius:6px;text-align:center;background:${bg};color:${fg};font-family:inherit;-webkit-appearance:none">
+      </td>`;
+    });
+    tableHtml += '</tr>';
+  }
+  tableHtml += '</table></div>';
+
+  document.getElementById('timetable-edit-grid').innerHTML = timesHtml + tableHtml;
+}
+
+// ⑴ Fix: Save timetable correctly, reading from inputs each time
+function saveTimetable() {
+  // Save period times
+  document.querySelectorAll('#timetable-edit-grid input[data-ptime]').forEach(inp => {
+    const p = parseInt(inp.dataset.ptime);
+    if (!periodTimes[p]) periodTimes[p] = {};
+    periodTimes[p][inp.dataset.which] = inp.value;
+  });
+
+  // Save class data for CURRENT tab person only
+  const person = editTabPerson;
+  if (!timetableData[person]) timetableData[person] = {};
+
+  const dayKeys = ['mon','tue','wed','thu','fri'];
+  // Init arrays
+  dayKeys.forEach(dk => {
+    if (!timetableData[person][dk]) timetableData[person][dk] = [];
+  });
+
+  document.querySelectorAll('#timetable-edit-grid input[data-day]').forEach(inp => {
+    const dk = inp.dataset.day;
+    const p  = parseInt(inp.dataset.period);
+    if (!timetableData[person][dk]) timetableData[person][dk] = [];
+    timetableData[person][dk][p] = inp.value.trim();
+  });
+
+  saveToSheet().then(() => {
+    renderTimetable();
+    renderCalendar();
+  });
+
+  closeModal('timetable-modal');
+}
+
+// ===== ANNIVERSARY =====
+function openAnniversary() {
+  document.getElementById('anniversary-date').value = settings.anniversary||'';
+  document.getElementById('name-a').value = settings.nameA||'';
+  document.getElementById('name-b').value = settings.nameB||'';
+  if (settings.anniversary) updateAnniversary();
+  document.getElementById('anniversary-modal').classList.add('open');
+}
+
+function updateAnniversary() {
+  const val = document.getElementById('anniversary-date').value;
+  if (!val) { document.getElementById('days-display').style.display='none'; return; }
+  const start = new Date(val); start.setHours(0,0,0,0);
+  const now   = new Date();    now.setHours(0,0,0,0);
+  const diff  = Math.floor((now-start)/86400000)+1;
+  document.getElementById('days-num').textContent   = diff;
+  document.getElementById('days-since').textContent = `${val.replace(/-/g,'/')} から`;
+  document.getElementById('days-display').style.display = 'block';
+}
+
+function saveAnniversary() {
+  settings.anniversary = document.getElementById('anniversary-date').value;
+  settings.nameA = document.getElementById('name-a').value || 'A';
+  settings.nameB = document.getElementById('name-b').value || 'B';
+  saveToSheet();
+  closeModal('anniversary-modal');
+}
+
+function updateDaysBadge() {
+  if (!settings.anniversary) {
+    document.getElementById('days-badge').textContent = '📅 設定する'; return;
+  }
+  const start = new Date(settings.anniversary); start.setHours(0,0,0,0);
+  const now   = new Date();                      now.setHours(0,0,0,0);
+  const diff  = Math.floor((now-start)/86400000)+1;
+  document.getElementById('days-badge').textContent = `💕 ${diff}日目`;
+}
+
+function applyNames() {
+  const a = settings.nameA || 'A';
+  const b = settings.nameB || 'B';
+  document.getElementById('per-a').textContent    = `${a}だけ`;
+  document.getElementById('per-b').textContent    = `${b}だけ`;
+  document.getElementById('tab-a').textContent    = `${a}の時間割`;
+  document.getElementById('tab-b').textContent    = `${b}の時間割`;
+  document.getElementById('edit-tab-a').textContent = `${a}の時間割`;
+  document.getElementById('edit-tab-b').textContent = `${b}の時間割`;
+}
+
+// ===== MODAL HELPERS =====
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeIfOverlay(e,id) { if (e.target===document.getElementById(id)) closeModal(id); }
+
+// ===== RELOAD =====
+async function reloadData() {
+  await loadFromSheet();
+  refreshAll();
+}
+
+// ===== INIT =====
+async function init() {
+  await loadFromSheet();
+  updateDaysBadge();
+  applyNames();
+  selectedDate = todayStr();
+  renderCalendar();
+  renderTimetable();
+  renderDayDetail();
+  updateBaitoText();
+}
+init();
+</script>
+</body>
+</html>
